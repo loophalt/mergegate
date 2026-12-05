@@ -24,7 +24,7 @@ import sys
 import urllib.error
 import urllib.request
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 # ---------------------------------------------------------------------------
 # Signal definitions. `max_points` is the weight; the sum of all weights is
