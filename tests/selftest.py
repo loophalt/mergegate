@@ -182,6 +182,30 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg["disabled_signals"], ["no_linked_issue"])
         self.assertEqual(cfg["weights"]["no_tests"], 25)
 
+    def test_quoted_thresholds_are_coerced(self):
+        """A quoted number must not crash the score band.
+
+        `warn: "35"` parsed to the string '35', and score_band compares it
+        with `>=` against an int score: TypeError, and the action died
+        before it could score anything.
+        """
+        for raw in ('thresholds:\n  warn: "35"\n',
+                    "thresholds:\n  warn: '35'\n"):
+            with self.subTest(raw=raw):
+                cfg = mg.parse_config(raw)
+                self.assertEqual(cfg["thresholds"]["warn"], 35)
+                self.assertEqual(mg.score_band(50, cfg), "medium")
+                self.assertEqual(mg.score_band(10, cfg), "low")
+        cfg = mg.parse_config('thresholds:\n  fail: "80"\n')
+        self.assertEqual(cfg["thresholds"]["fail"], 80)
+
+    def test_unparseable_threshold_is_treated_as_unset(self):
+        """A typo is not worth failing a PR over — fall back to the default."""
+        cfg = mg.parse_config("thresholds:\n  warn: nonsense\n")
+        self.assertIsNone(cfg["thresholds"]["warn"])
+        self.assertEqual(mg.score_band(50, cfg), "medium")
+        self.assertEqual(mg.score_band(10, cfg), "low")
+
     def test_inline_comment_after_an_int(self):
         cfg = mg.parse_config("thresholds:\n  warn: 35   # medium from here\n")
         self.assertEqual(cfg["thresholds"]["warn"], 35)

@@ -147,6 +147,25 @@ def _yaml_scalar(raw):
     return raw
 
 
+def _threshold_value(raw, key):
+    """Coerce a configured threshold to int, or None for "not set".
+
+    A quoted YAML scalar arrives as text; an unquoted one is already an int.
+    Anything that is not a number is reported as unset rather than raised on,
+    because a scoring threshold is not worth failing a PR over.
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        return int(raw)
+    try:
+        return int(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_config(text):
     """Parse .mergegate.yml text and merge it over DEFAULT_CONFIG."""
     cfg = json.loads(json.dumps(DEFAULT_CONFIG))  # deep copy
@@ -189,6 +208,14 @@ def parse_config(text):
         cfg["weights"] = {}
     if not isinstance(cfg.get("thresholds"), dict):
         cfg["thresholds"] = dict(DEFAULT_CONFIG["thresholds"])
+    # A quoted number ("warn: \"35\"") parses to a str, and every consumer
+    # compares it with `>=` against an int score, so an unquoted-vs-quoted
+    # threshold was the difference between a band and a crash. Coerce here,
+    # where the config is normalised, instead of at each comparison.
+    for key in ("warn", "fail"):
+        if key in cfg["thresholds"]:
+            cfg["thresholds"][key] = _threshold_value(
+                cfg["thresholds"][key], key)
     if not isinstance(cfg.get("ai_disclosure"), dict):
         cfg["ai_disclosure"] = dict(DEFAULT_CONFIG["ai_disclosure"])
     if not isinstance(cfg.get("labels"), dict):
