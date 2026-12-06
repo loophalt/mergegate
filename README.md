@@ -93,12 +93,23 @@ fails the check.
 
 ```yaml
 # .github/workflows/mergegate.yml
-on: { pull_request: { types: [opened, synchronize, reopened, edited, labeled, unlabeled] } }
+on: { pull_request_target: { types: [opened, synchronize, reopened, edited, labeled, unlabeled] } }
 permissions: { contents: read, pull-requests: write, issues: write, checks: write }
-jobs: { triage: { runs-on: ubuntu-latest, steps: [ { uses: loophalt/mergegate@v0.1.0 } ] } }
+jobs: { triage: { runs-on: ubuntu-latest, steps: [ { uses: loophalt/mergegate@v0.1.2 } ] } }
 ```
 
-That's the whole install. (A nicely formatted copy lives in
+That's the whole install.
+
+> **Why `pull_request_target`?** Under plain `pull_request`, GitHub gives
+> workflows on fork PRs a read-only token, so MergeGate's score comment
+> and labels would be rejected — the check would pass but nothing would
+> ever appear on the PR. `pull_request_target` runs in your repo's
+> context with the write permissions above. It is safe here because
+> MergeGate never checks out or executes PR code; it only reads PR data
+> through the GitHub API. **Public repositories:** GitHub restricts
+> this trigger by default — allow it once under
+> *Settings → Actions → Actions policies* (create a policy with the
+> `pull_request_target` event allowed). (A nicely formatted copy lives in
 [`examples/workflow.yml`](examples/workflow.yml).) Configuration is
 optional — drop a [`.mergegate.yml`](examples/mergegate.yml) in your repo
 root to set thresholds, enforce AI disclosure, disable signals, or

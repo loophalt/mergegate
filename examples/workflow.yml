@@ -1,8 +1,16 @@
 # Copy to .github/workflows/mergegate.yml in your repo.
+#
+# The trigger is pull_request_target on purpose: under plain
+# pull_request, GitHub gives fork PRs a read-only token, so MergeGate
+# could never post its score comment on them. MergeGate is safe to run
+# this way — it never checks out or executes PR code; it only reads PR
+# data through the GitHub API. On PUBLIC repositories, also allow the
+# event once under Settings -> Actions -> Actions policies (GitHub
+# restricts pull_request_target there by default).
 name: MergeGate
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions:
@@ -15,4 +23,4 @@ jobs:
   triage:
     runs-on: ubuntu-latest
     steps:
-      - uses: loophalt/mergegate@v0.1.0
+      - uses: loophalt/mergegate@v0.1.2
