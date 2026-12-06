@@ -24,7 +24,7 @@ import sys
 import urllib.error
 import urllib.request
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 # ---------------------------------------------------------------------------
 # Signal definitions. `max_points` is the weight; the sum of all weights is
@@ -725,11 +725,23 @@ def run_action(gh, repo, number):
     my_pairs = duplicates_for(pairs, number)
     result = score_pr(pr, config)
     body = render_comment(result, my_pairs, config)
-    gh.upsert_comment(repo, number, body)
+
+    def _write(what, fn, *args):
+        # Fork PRs get a read-only GITHUB_TOKEN: every write (comment,
+        # labels, check run) comes back 403 "Resource not accessible by
+        # integration". The score is the deliverable, so a denied write
+        # must never fail the run — warn and continue.
+        try:
+            fn(*args)
+        except RuntimeError as exc:
+            print(f"MergeGate: warning — could not {what}: {exc}",
+                  file=sys.stderr)
+
+    _write("post the score comment", gh.upsert_comment, repo, number, body)
     if (config.get("labels") or {}).get("enabled", True):
         labs = suggested_labels(result, my_pairs)
         if labs:
-            gh.add_labels(repo, number, labs)
+            _write("add labels", gh.add_labels, repo, number, labs)
     head_sha = None
     raw_self = next((r for r in all_raw if r["number"] == number), None)
     if raw_self:
@@ -737,7 +749,8 @@ def run_action(gh, repo, number):
     conclusion = check_conclusion(result, config)
     if head_sha:
         title = f"Slop score {result['score']}/100 ({result['band']})"
-        gh.create_check_run(repo, head_sha, conclusion, title, body)
+        _write("create the check run", gh.create_check_run, repo,
+               head_sha, conclusion, title, body)
     print(f"MergeGate: PR #{number} scored {result['score']}/100 "
           f"({result['band']}), check={conclusion}, duplicates={len(my_pairs)}")
     return 0

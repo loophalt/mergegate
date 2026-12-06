@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-06
+
+### Fixed
+
+- **A denied write no longer fails the triage run** — on pull requests from forks, GitHub hands the workflow a read-only `GITHUB_TOKEN`, so posting the score comment came back `403 Resource not accessible by integration` and the action crashed after scoring, marking every fork PR's triage check failed. Comment, label and check-run writes are now best-effort: a denial is logged as a warning and the run finishes with the score. Same-repo PRs (writable token) are unaffected.
+
 ## 0.1.1 — 2026-12-05
 
 ### Fixed
