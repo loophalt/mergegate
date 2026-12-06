@@ -54,6 +54,44 @@ class SlopScoreTests(unittest.TestCase):
             "first_time_huge_pr", "generic_commits", "no_linked_issue",
             "no_verification_section"})
 
+    def test_verify_wording_counts_as_a_verification_section(self):
+        """A PR that says "How to verify" has a verification section.
+
+        The keyword list only knew "how to test"/"tested with"/"verified", so a
+        body with a `## How to verify` heading followed by repro steps scored
+        the full `no_verification_section` penalty - the same as a PR with no
+        verification information at all.
+        """
+        for heading in ("How to verify", "Verification steps",
+                        "How to reproduce", "Steps to verify:",
+                        "To test:"):
+            with self.subTest(heading=heading):
+                pr = make_pr(
+                    title="Fix CSV parser dropping quoted-newline rows",
+                    body=(f"Fixes #42. {heading}\n"
+                          "1. scan the fixture\n2. run the suite"),
+                    assoc="COLLABORATOR",
+                    files=[F("lib/parser.py", 20, 5)],
+                    commits=["Fix CSV parser dropping quoted-newline rows"],
+                )
+                res = mg.score_pr(pr, DEFAULT)
+                fired = {s["name"] for s in res["signals"] if s["points"] > 0}
+                self.assertNotIn("no_verification_section", fired, fired)
+
+    def test_no_verification_section_still_fires_without_any(self):
+        """The counterpart: a body with none of the phrases is still scored."""
+        pr = make_pr(
+            title="Fix CSV parser dropping quoted-newline rows",
+            body=("Fixes #42. This change tracks quote state in the row loop "
+                  "and updates the parser accordingly."),
+            assoc="COLLABORATOR",
+            files=[F("lib/parser.py", 20, 5)],
+            commits=["Fix CSV parser dropping quoted-newline rows"],
+        )
+        res = mg.score_pr(pr, DEFAULT)
+        fired = {s["name"] for s in res["signals"] if s["points"] > 0}
+        self.assertIn("no_verification_section", fired)
+
     def test_clean_pr_scores_low(self):
         pr = make_pr(
             title="Fix CSV parser dropping quoted-newline rows",

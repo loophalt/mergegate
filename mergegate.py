@@ -71,6 +71,11 @@ VERIFY_KEYWORDS = [
     "how to test", "how i tested", "testing done", "tests run",
     "test plan", "verified", "verification", "steps to reproduce",
     "screenshot", "demo", "tested with", "tested on", "i tested",
+    # "verify" is as natural as "test" here, and the section a reviewer wants
+    # is the same either way. Missing these meant a PR with a "How to verify"
+    # heading scored the same as one with no verification section at all.
+    "how to verify", "verification steps", "how to reproduce",
+    "to verify", "to test",
 ]
 
 STRONG_REF_RE = re.compile(
